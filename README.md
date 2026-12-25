@@ -4,7 +4,7 @@
 
 **開啟網頁：https://sdgodee86.github.io/snac-web-evaluator/**
 
-聲音不會上傳。第一次開啟需要下載約 60 MB（模型 44 MB、執行程式 15 MB）。建議使用電腦版 Chrome 或 Edge。
+聲音不會上傳。第一次開啟需要下載約 45 MB。建議使用電腦版 Chrome 或 Edge。
 
 ## 兩種模式
 

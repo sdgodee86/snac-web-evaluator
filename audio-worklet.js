@@ -20,7 +20,7 @@ class Duplex extends AudioWorkletProcessor {
     this.starving = false;
     this.playOriginal = false;
     this.capture = null;
-    this.margin = Math.round(0.1 * sampleRate);
+    this.margin = Math.round(0.15 * sampleRate);
     this.port.onmessage = ({ data }) => {
       if (data.type === "ports") {
         this.capture = data.capture;
