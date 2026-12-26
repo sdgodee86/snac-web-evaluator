@@ -2,6 +2,7 @@ import { RATE, FRAME, bitrate } from "./constants.js";
 import { drawWave, drawSpectrogram, spectrogram } from "./draw.js";
 import { levelDb, codeStats } from "./metrics.js";
 import { zip, wav } from "./zip.js";
+import { phone } from "./phone.js";
 
 const $ = (id) => document.getElementById(id);
 const COLOURS = ["#4cc9f0", "#ffb347"];
@@ -419,7 +420,7 @@ const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 function refreshLive(session) {
   if (!session.fresh) return;
   session.fresh = false;
-  setPlots(session.original, session.decoded, VIEW);
+  if (!phone.open) setPlots(session.original, session.decoded, VIEW);     // 看不到圖的時候不畫，把運算留給編解碼
   const budget = (session.chunk * FRAME) / RATE * 1000;
   const enc = mean(session.encodeMs), dec = mean(session.decodeMs);
   showRtf((enc + dec) / budget, Math.max(enc, dec) / budget);
@@ -528,6 +529,46 @@ function tick(now) {
   }
 }
 
+// ---- 通話介面 ----
+const browserDevices = {
+  poll() {
+    const found = [...$("output").options].slice(1).map(({ value, text }) =>
+      ({ id: value, name: text, about: "播放裝置", headset: /耳機|head|ear|buds|airpods/i.test(text) }));
+    return { list: [{ id: "", name: "系統預設", about: "跟著系統的設定" }, ...found], auto: $("output").value, text: "建議戴耳機，聲音才不會繞回麥克風" };
+  },
+  async move(session, id) {
+    $("output").value = id;
+    await session.context.setSinkId?.(id);
+  },
+};
+
+const host = {
+  app, listen,
+  devices: window.SnacDevices ?? browserDevices,             // Android 版由 native.js 提供
+  status: () => ({ text: $("status").textContent, bad: $("status").className === "bad" }),
+  async start() {
+    if (app.mode !== "live") setMode("live");
+    if (!app.session) await toggle();
+    return app.session;
+  },
+  async stop() { if (app.session) await toggle(); },
+  mute: (session, on) => session.node.port.postMessage({ type: "mute", on }),
+  quality(count) {
+    $("layers").value = count;
+    showBitrate();
+    if (!app.session) return;
+    app.session.layers = count;
+    decoder.call({ type: "layers", layers: count });
+  },
+  plots(session) { if (app.mode === "live" && session.original) setPlots(session.original, session.decoded, VIEW); },
+  /** 離開評估頁時，停掉正在進行的收音或播放。 */
+  stopTools() {
+    stopPlayer();
+    if (app.session && !app.busy) toggle();
+    update();
+  },
+};
+
 function build() {
   for (const [key, name, tip] of TILES) {
     const tile = Object.assign(document.createElement("div"), { className: "tile", title: tip });
@@ -561,6 +602,7 @@ function build() {
   navigator.mediaDevices?.addEventListener?.("devicechange", () => listDevices().catch(() => {}));
   setMode("record");
   requestAnimationFrame(tick);
+  phone.attach(host);
 }
 
 build();

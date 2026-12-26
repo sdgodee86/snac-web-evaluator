@@ -1,0 +1,67 @@
+/* 通話介面。body 有 phone 時顯示通話介面，沒有時顯示原本的評估頁。 */
+html, body.phone { height: 100%; }
+body.phone { display: block; padding: 0; min-height: 0; overflow: hidden; }
+body.phone > aside, body.phone > main, body:not(.phone) > #phone { display: none; }
+#phone { position: relative; height: 100%; --voice: #ffb347; font-size: 16px; }
+#phone button { width: auto; border: 0; border-radius: 16px; background: transparent; }
+#phone button:disabled { opacity: .4; color: inherit; }
+#phone h2 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700; text-align: center; }
+#phone p { margin: 0; text-align: center; }
+#phone svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#phone section { position: absolute; top: 0; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; overflow-y: auto;
+  padding: clamp(16px, 5vh, 56px) 22px clamp(18px, 4vh, 40px); display: flex; flex-direction: column; align-items: center; }
+#phone section > * { flex: none; }
+#phone .ph-gap { flex: 1 0 16px; }
+.ph-soft { color: #b4b4ba; }
+.ph-intro { max-width: 300px; margin-top: 10px !important; }
+.ph-face { width: clamp(96px, 17vh, 148px); height: clamp(96px, 17vh, 148px); border-radius: 50%; background: var(--voice); color: #1b1200;
+  display: grid; place-items: center; position: relative; }
+#phone .ph-face svg { width: 53%; stroke-width: 4; }
+#ph-home .ph-face { margin: clamp(24px, 7vh, 72px) 0 clamp(14px, 2.800vh, 24px); }
+#phone .ph-gear { position: absolute; top: 12px; right: 10px; width: 48px; height: 48px; padding: 11px; color: #d0d0d4; }
+.ph-quality { width: 100%; margin-top: clamp(16px, 4vh, 36px); font-size: 14px; }
+#ph-qualities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+#phone .ph-pick { min-height: 64px; border: 2px solid #3a3a3f; background: #1d1d20; font-size: 16px; }
+#phone .ph-pick[aria-pressed="true"] { border-color: #ffb347; background: #33240f; }
+.ph-pick b, .ph-pick span { display: block; }
+.ph-pick span { font-size: 14px; color: #c4c4ca; }
+#ph-choices .ph-pick { width: 100%; min-height: 68px; text-align: left; padding: 10px 16px; margin-top: 8px; }
+#ph-device { margin-top: 18px !important; font-size: 15px; color: #d0d0d4; }
+#phone .ph-round { width: 84px; height: 84px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
+#phone .ph-round svg { width: 40px; fill: currentColor; stroke: none; }
+#phone .ph-green { background: #1f9d4d; }
+#phone .ph-red { background: #d93a3f; margin-top: clamp(16px, 3.500vh, 32px); }
+.ph-red svg { transform: rotate(135deg); }
+#ph-dial-label { margin-top: 8px; font-size: 15px; }
+.ph-clock { margin-top: 6px; font-size: 19px; color: #d0d0d4; font-variant-numeric: tabular-nums; }
+#ph-note { margin-top: 6px; min-height: 24px; font-size: 15px; color: #8fdca8; text-align: center; }
+#ph-note.bad { color: #ff9a9c !important; }
+.ph-stage { position: relative; width: clamp(180px, 35vh, 300px); height: clamp(180px, 35vh, 300px); margin-top: clamp(8px, 3vh, 28px); display: grid; place-items: center; }
+.ph-ring { position: absolute; top: 0; bottom: 0; left: 0; right: 0; border-radius: 50%; background: var(--voice); opacity: .16;
+  transform: scale(.5); transition: transform .16s ease-out; }
+.ph-inner { top: 12.5%; bottom: 12.5%; left: 12.5%; right: 12.5%; opacity: .3; }
+#ph-hearing { margin-top: 10px; min-height: 24px; }
+.ph-controls { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#phone .ph-controls button { padding: 0; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#ph-output-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-controls b { width: 66px; height: 66px; border-radius: 50%; background: #2c2c30; display: grid; place-items: center; }
+.ph-controls svg { width: 28px; }
+.ph-controls [aria-pressed="true"] b { background: #fff; color: #000; }
+#ph-ended { padding-top: clamp(32px, 13vh, 120px) !important; }
+#ph-reason { margin-top: 10px !important; }
+#ph-facts { width: 100%; display: block; margin: clamp(16px, 4vh, 40px) 0 0; background: #1d1d20; border-radius: 24px; padding: 6px 20px; }
+#ph-facts div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 58px; }
+#ph-facts dt { color: #c4c4ca; }
+#ph-facts dd { margin: 0; color: #fff; font-size: 18px; font-weight: 700; text-align: right; }
+#phone .ph-link { margin-top: 14px; min-height: 48px; color: #ffb347; }
+.ph-two { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#phone .ph-two button { min-height: 60px; border-radius: 30px; background: #2c2c30; font-size: 17px; }
+#phone #ph-again { background: #1b8743; }
+#ph-sheet { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: rgba(0, 0, 0, .6); display: flex; flex-direction: column; align-items: center; }
+#phone #ph-shade { flex: 1; width: 100%; border-radius: 0; }
+.ph-panel { width: 100%; max-width: 480px; background: #1d1d20; border-radius: 28px 28px 0 0; padding: 24px 20px 30px; }
+.ph-panel h3 { margin: 0 4px 8px; font-size: 20px; }
+.tool-bar { display: flex; align-items: center; gap: 4px; }
+#tool-back { width: 48px; height: 48px; min-height: 0; border: 0; padding: 11px; margin-left: -12px; }
+#tool-back svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .ph-ring { transition: none; } }

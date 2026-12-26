@@ -19,6 +19,7 @@ class Duplex extends AudioWorkletProcessor {
     this.underruns = 0;
     this.starving = false;
     this.playOriginal = false;
+    this.muted = false;
     this.capture = null;
     this.margin = Math.round(0.15 * sampleRate);
     this.port.onmessage = ({ data }) => {
@@ -27,6 +28,8 @@ class Duplex extends AudioWorkletProcessor {
         data.playback.onmessage = (event) => this.receive(event.data);
       } else if (data.type === "listen") {
         this.playOriginal = data.original;
+      } else if (data.type === "mute") {
+        this.muted = data.on;
       }
     };
   }
@@ -54,7 +57,7 @@ class Duplex extends AudioWorkletProcessor {
     const output = outputs[0], count = output[0].length;
     const input = inputs[0]?.[0];
     for (let i = 0; i < count; i++) {
-      const value = input ? input[i] : 0;
+      const value = input && !this.muted ? input[i] : 0;
       this.original[(this.now + i) % SIZE] = value;
       this.block[this.fill++] = value;
       if (this.fill === BLOCK) {

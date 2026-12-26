@@ -9,10 +9,57 @@
 <title>SNAC 24 kHz 語音編解碼評估</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="phone.css">
 </head>
-<body>
+<body class="phone">
+<!-- 通話介面 (phone.js)；原本的評估頁在它後面，按設定才顯示 -->
+<div id="phone">
+  <section id="ph-home">
+    <button id="ph-settings" class="ph-gear" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.900l-.1-.1a1.7 1.7 0 0 0-2.8 1.200v.1a2 2 0 1 1-4 0V21a1.7 1.7 0 0 0-2.9-1.200l-.1.1a2 2 0 1 1-2.9-2.900l.1-.1A1.7 1.7 0 0 0 3 14h-.1a2 2 0 1 1 0-4H3a1.7 1.7 0 0 0 1.2-2.900l-.1-.1A2 2 0 1 1 7 4.100l.1.1A1.7 1.7 0 0 0 10 3v-.1a2 2 0 1 1 4 0V3a1.7 1.7 0 0 0 2.9 1.200l.1-.1A2 2 0 1 1 19.9 7l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg></button>
+    <div class="ph-face"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 21v6M15 13v22M24 6v36M33 15v18M42 21v6"/></svg></div>
+    <h2>和自己通話</h2>
+    <p class="ph-soft ph-intro">說幾句話，聽聽自己的聲音經過 SNAC 傳回來像不像真的電話。</p>
+    <div class="ph-quality"><span class="ph-soft">通話音質</span><div id="ph-qualities"></div></div>
+    <p id="ph-device" role="status"></p>
+    <div class="ph-gap"></div>
+    <button id="ph-dial" class="ph-round ph-green" aria-label="開始通話" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800a15.1 15.1 0 0 0 6.6 6.600l2.2-2.200a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg></button>
+    <span id="ph-dial-label" aria-hidden="true">準備中…</span>
+  </section>
+
+  <section id="ph-call" hidden>
+    <h2>SNAC 回聲</h2>
+    <div id="ph-time" class="ph-clock"></div>
+    <div id="ph-note" role="status"></div>
+    <div class="ph-stage"><i class="ph-ring"></i><i class="ph-ring ph-inner"></i>
+      <div class="ph-face"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 21v6M15 13v22M24 6v36M33 15v18M42 21v6"/></svg></div></div>
+    <div id="ph-hearing"></div>
+    <div class="ph-gap"></div>
+    <div class="ph-controls">
+      <button id="ph-mute" aria-pressed="false"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3M4 4l16 16"/></svg></b>靜音</button>
+      <button id="ph-original" aria-pressed="false"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg></b>聽原音</button>
+      <button id="ph-output"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ph-output-icon"/></svg></b><span id="ph-output-name"></span></button>
+      <button id="ph-sound"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-4M10 19v-7M15 19V9M20 19V5"/></svg></b>音質</button>
+    </div>
+    <button id="ph-hang" class="ph-round ph-red" aria-label="掛斷"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800a15.1 15.1 0 0 0 6.6 6.600l2.2-2.200a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg></button>
+  </section>
+
+  <section id="ph-ended" hidden>
+    <h2 id="ph-result">通話結束</h2>
+    <div id="ph-total" class="ph-clock"></div>
+    <p id="ph-reason" class="bad"></p>
+    <dl id="ph-facts"></dl>
+    <button id="ph-details" class="ph-link">看詳細評估數據</button>
+    <div class="ph-gap"></div>
+    <div class="ph-two"><button id="ph-done">完成</button><button id="ph-again">再撥一次</button></div>
+  </section>
+
+  <div id="ph-sheet" hidden>
+    <button id="ph-shade" aria-label="關閉選單"></button>
+    <div class="ph-panel" role="dialog" aria-labelledby="ph-sheet-title"><h3 id="ph-sheet-title"></h3><div id="ph-choices"></div></div>
+  </div>
+</div>
 <aside>
-  <h1>SNAC 24 kHz 評估</h1>
+  <div class="tool-bar"><button id="tool-back" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定與評估工具</h1></div>
   <div class="pair" role="group" aria-label="模式">
     <button id="mode-record" aria-pressed="true">錄音比較</button>
     <button id="mode-live" aria-pressed="false">即時通話</button>
