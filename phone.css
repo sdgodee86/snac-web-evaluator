@@ -19,8 +19,6 @@ body.phone > aside, body.phone > main, body:not(.phone) > #phone { display: none
 #phone .ph-face svg { width: 53%; stroke-width: 4; }
 #ph-home .ph-face { margin: clamp(24px, 7vh, 72px) 0 clamp(14px, 2.800vh, 24px); }
 #phone .ph-gear { position: absolute; top: 12px; right: 10px; width: 48px; height: 48px; padding: 11px; color: #d0d0d4; }
-.ph-quality { width: 100%; margin-top: clamp(16px, 4vh, 36px); font-size: 14px; }
-#ph-qualities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 #phone .ph-pick { min-height: 64px; border: 2px solid #3a3a3f; background: #1d1d20; font-size: 16px; }
 #phone .ph-pick[aria-pressed="true"] { border-color: #ffb347; background: #33240f; }
 .ph-pick b, .ph-pick span { display: block; }
@@ -41,7 +39,7 @@ body.phone > aside, body.phone > main, body:not(.phone) > #phone { display: none
   transform: scale(.5); transition: transform .16s ease-out; }
 .ph-inner { top: 12.5%; bottom: 12.5%; left: 12.5%; right: 12.5%; opacity: .3; }
 #ph-hearing { margin-top: 10px; min-height: 24px; }
-.ph-controls { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ph-controls { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 #phone .ph-controls button { padding: 0; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 #ph-output-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-controls b { width: 66px; height: 66px; border-radius: 50%; background: #2c2c30; display: grid; place-items: center; }

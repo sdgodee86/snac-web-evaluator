@@ -1,4 +1,4 @@
-import { RATE, FRAME, bitrate } from "./constants.js";
+import { RATE, FRAME, LAYERS, bitrate } from "./constants.js";
 import { drawWave, drawSpectrogram, spectrogram } from "./draw.js";
 import { levelDb, codeStats } from "./metrics.js";
 import { zip, wav } from "./zip.js";
@@ -77,10 +77,8 @@ function clearTiles() {
   showBitrate();
 }
 
-const layers = () => Number($("layers").value);
-
 function showBitrate() {
-  const rate = bitrate(layers());
+  const rate = bitrate(LAYERS);
   show("bitrate", `${rate.toFixed(0)} bps（${((RATE * 16) / rate).toFixed(0)}:1）`);
 }
 
@@ -118,7 +116,6 @@ function update() {
   $("mode-record").setAttribute("aria-pressed", !live);
   $("mode-live").setAttribute("aria-pressed", live);
   for (const id of ["mode-record", "mode-live", "input", "output", "preset", "echo"]) $(id).disabled = running || app.busy;
-  $("layers").disabled = app.busy || running;
   $("main").disabled = !idle;
   if (app.ready) {
     $("main").textContent = live ? (running ? "停止" : "開始即時通話") : running ? "停止錄音" : "開始錄音";
@@ -318,27 +315,23 @@ async function finishRecording(session) {
   if (audio.length < RATE) return say("錄音太短，請至少錄 1 秒。", "bad");
   say("編碼中…");
   const { codes, ms } = await encoder.call({ type: "encode", audio });
-  const versions = {};
-  for (const n of [3, 2, 1]) {
-    say(`解碼與評分中：${bitrate(n).toFixed(0)} bps…`);
-    const decoded = await decoder.call({ type: "decode", codes, layers: n, length: audio.length });
-    const score = await scorer.call({ original: audio, decoded: decoded.audio, codes, layers: n });
-    versions[n] = { audio: decoded.audio, ms: decoded.ms, ...score };
-  }
-  app.result = { original: audio, encodeMs: ms, versions, time: new Date() };
+  say("解碼與評分中…");
+  const decoded = await decoder.call({ type: "decode", codes, layers: LAYERS, length: audio.length });
+  const score = await scorer.call({ original: audio, decoded: decoded.audio, codes, layers: LAYERS });
+  app.result = { original: audio, encodeMs: ms, decoded: decoded.audio, decodeMs: decoded.ms, ...score, time: new Date() };
 }
 
 function showResult() {
-  const { original, encodeMs, versions } = app.result, version = versions[layers()];
+  const { original, encodeMs, decoded, decodeMs, quality, codes } = app.result;
   const seconds = original.length / RATE;
-  setPlots(original, version.audio);
+  setPlots(original, decoded);
   showBitrate();
-  showRtf((encodeMs + version.ms) / 1000 / seconds);
-  show("time", `${(encodeMs / 1000).toFixed(2)} / ${(version.ms / 1000).toFixed(2)} s`);
-  showQuality(version.quality, version.codes);
-  if (!version.quality) say("錄到的聲音太小或太短，無法評分。請靠近麥克風再錄一次。", "bad");
+  showRtf((encodeMs + decodeMs) / 1000 / seconds);
+  show("time", `${(encodeMs / 1000).toFixed(2)} / ${(decodeMs / 1000).toFixed(2)} s`);
+  showQuality(quality, codes);
+  if (!quality) say("錄到的聲音太小或太短，無法評分。請靠近麥克風再錄一次。", "bad");
   else if (original.some((v) => Math.abs(v) > 0.99)) say("原音已經爆音，分數會不準。請降低麥克風音量再錄一次。", "bad");
-  else say(`完成：${seconds.toFixed(1)} 秒。換位元率可以直接比較，不必重錄。`, "good");
+  else say(`完成：${seconds.toFixed(1)} 秒。按「原音」和「SNAC」可以比較。`, "good");
 }
 
 function showRtf(rtf, slowest = rtf) {
@@ -358,7 +351,7 @@ async function play(which) {
   const again = app.player?.which === which;
   stopPlayer();
   if (again) return update();
-  const audio = which === "original" ? app.result.original : app.result.versions[layers()].audio;
+  const audio = which === "original" ? app.result.original : app.result.decoded;
   const { context, gain } = await makeContext();
   if (app.player || app.session) return void context.close();
   const buffer = context.createBuffer(1, audio.length, RATE), source = context.createBufferSource();
@@ -373,16 +366,11 @@ async function play(which) {
 }
 
 function save() {
-  const { original, encodeMs, versions, time } = app.result, seconds = original.length / RATE;
-  const report = { seconds, encode_ms: encodeMs, browser: navigator.userAgent, versions: [] };
-  const files = [["original.wav", wav(original)]];
-  for (const n of [3, 2, 1]) {
-    const { audio, ms, quality, codes } = versions[n], name = `snac_${bitrate(n).toFixed(0)}bps.wav`;
-    files.push([name, wav(audio)]);
-    report.versions.push({ file: name, layers: n, bitrate_bps: bitrate(n), decode_ms: ms,
-      rtf: (encodeMs + ms) / 1000 / seconds, quality, codes });
-  }
-  files.push(["report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))]);
+  const { original, encodeMs, decoded, decodeMs, quality, codes, time } = app.result, seconds = original.length / RATE;
+  const report = { seconds, bitrate_bps: bitrate(LAYERS), encode_ms: encodeMs, decode_ms: decodeMs,
+    rtf: (encodeMs + decodeMs) / 1000 / seconds, quality, codes, browser: navigator.userAgent };
+  const files = [["original.wav", wav(original)], ["snac.wav", wav(decoded)],
+    ["report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))]];
   const stamp = new Date(time - time.getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "_");
   const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(zip(files)), download: `snac_${stamp}.zip` });
   link.click();
@@ -392,10 +380,10 @@ function save() {
 // ---- 即時通話 ----
 async function startLive(session) {
   const [, chunk, look] = PRESETS[$("preset").value];
-  Object.assign(session, { chunk, look, layers: layers(), encodeMs: [], decodeMs: [], codes: [], dropped: 0, scoredAt: performance.now() });
+  Object.assign(session, { chunk, look, encodeMs: [], decodeMs: [], codes: [], dropped: 0, scoredAt: performance.now() });
   const capture = new MessageChannel(), codes = new MessageChannel(), playback = new MessageChannel();
   app.session = session;
-  await decoder.call({ type: "start", look, layers: session.layers, input: codes.port2, output: playback.port1 }, [codes.port2, playback.port1]);
+  await decoder.call({ type: "start", look, layers: LAYERS, input: codes.port2, output: playback.port1 }, [codes.port2, playback.port1]);
   await encoder.call({ type: "start", chunk, look, input: capture.port2, output: codes.port1 }, [capture.port2, codes.port1]);
   session.node.port.postMessage({ type: "listen", original: app.liveChoice === "original" });
   session.node.port.postMessage({ type: "ports", capture: capture.port1, playback: playback.port2 }, [capture.port1, playback.port2]);
@@ -441,7 +429,7 @@ function refreshLive(session) {
     scorer.call({ original: session.original, decoded: session.decoded }).then(({ quality }) => {
       if (app.session !== session) return;
       const merged = [0, 1, 2].map((i) => session.codes.flatMap((c) => Array.from(c[i])));
-      showQuality(quality, codeStats(merged, session.layers));
+      showQuality(quality, codeStats(merged, LAYERS));
     }).catch(() => {}).finally(() => { session.scoring = false; });
   }
 }
@@ -553,13 +541,6 @@ const host = {
   },
   async stop() { if (app.session) await toggle(); },
   mute: (session, on) => session.node.port.postMessage({ type: "mute", on }),
-  quality(count) {
-    $("layers").value = count;
-    showBitrate();
-    if (!app.session) return;
-    app.session.layers = count;
-    decoder.call({ type: "layers", layers: count });
-  },
   plots(session) { if (app.mode === "live" && session.original) setPlots(session.original, session.decoded, VIEW); },
   /** 離開評估頁時，停掉正在進行的收音或播放。 */
   stopTools() {
@@ -583,17 +564,12 @@ function build() {
     $("preset").add(new Option(`${name}，${delay.toFixed(0)} ms`, i));
   });
   $("preset").value = "1";
-  $("layers").value = "3";
   $("mode-record").onclick = () => setMode("record");
   $("mode-live").onclick = () => setMode("live");
   $("main").onclick = toggle;
   $("hear-original").onclick = () => listen("original");
   $("hear-decoded").onclick = () => listen("decoded");
   $("save").onclick = save;
-  $("layers").onchange = () => {
-    showBitrate();
-    if (app.mode === "record" && app.result) { stopPlayer(); showResult(); update(); }
-  };
   $("volume").oninput = () => {
     for (const target of [app.session, app.player]) if (target) target.gain.gain.value = $("volume").value / 100;
     if (app.session) app.session.howling = false;

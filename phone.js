@@ -3,15 +3,15 @@
 //   poll()       { list: [{ id, name, about, headset }], auto, text }：可選的裝置、沒有指定時用哪一個、首頁的說明
 //   measured(id) 實際量過的收音加播放延遲 (ms)，沒有就是 undefined
 //   move(session, id)  不中斷地換裝置；沒有這個函式就重新開啟收音
+import { LAYERS, bitrate } from "./constants.js";
+
 const $ = (id) => document.getElementById("ph-" + id);
 const RATE = 24000, SETTLE = 20000;                  // 接通最多等 20 秒
-const QUALITIES = [["清晰", "984 bps", "最接近原本的聲音", 3], ["標準", "422 bps", "聽得清楚，資料量不到一半", 2],
-  ["極省", "141 bps", "資料量最小，聲音會明顯變樣", 1]];
 const HEADSET_ICON = "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z";
 const SPEAKER_ICON = "M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11";
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-let page = null, screen = "home", tool = false, call = null, sheet = "", last = null;
+let page = null, screen = "home", tool = false, call = null, sheet = false, last = null;
 let devices = { list: [], auto: "", text: "" }, checked = 0, changes = 0, ready = false;
 let work = Promise.resolve();                        // 開關收音一次只做一件
 
@@ -102,7 +102,7 @@ function end(mine, reason = "") {
   mine.over = true;
   mine.reason = reason;
   if (mine.began) mine.seconds = (performance.now() - mine.began) / 1000;
-  sheet = "";
+  sheet = false;
   screen = mine.began || reason ? "ended" : "home";
   if (mine.session) page.mute(mine.session, false);
   page.listen("decoded");
@@ -113,7 +113,6 @@ function end(mine, reason = "") {
 // ---- 顯示 ----
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const text = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
-const quality = () => QUALITIES.findIndex((q) => q[3] === Number(document.getElementById("layers").value));
 
 function choice(name, about, on, pick) {
   const button = Object.assign(document.createElement("button"), { className: "ph-pick", onclick: pick });
@@ -122,23 +121,11 @@ function choice(name, about, on, pick) {
   return button;
 }
 
-function setQuality(count) {
-  page.quality(count);
-  sheet = "";
-  draw();
-}
-
 function drawSheet() {
   $("sheet").hidden = !sheet;
   if (!sheet) return;
-  text("sheet-title", sheet === "sound" ? "通話音質" : "聲音從哪裡出來");
-  if (sheet === "sound") {
-    $("choices").replaceChildren(...QUALITIES.map(([name, rate, about, count], i) =>
-      choice(`${name}，${rate}`, about, i === quality(), () => setQuality(count))));
-    return;
-  }
   $("choices").replaceChildren(...devices.list.map(({ id, name, about }) => choice(name, about, id === output(), () => {
-    sheet = "";
+    sheet = false;
     call.chosen = id;
     route();
     draw();
@@ -149,12 +136,11 @@ function drawSheet() {
 function draw() {
   document.body.classList.toggle("phone", !tool);
   for (const name of ["home", "call", "ended"]) $(name).hidden = name !== screen;
-  $("qualities").replaceChildren(...QUALITIES.map(([name, rate, , count], i) => choice(name, rate, i === quality(), () => setQuality(count))));
   if (call) {
     document.getElementById("phone").style.setProperty("--voice", call.original && !call.over ? "#4cc9f0" : "#ffb347");
     $("mute").setAttribute("aria-pressed", call.muted);
     $("original").setAttribute("aria-pressed", call.original);
-    for (const id of ["mute", "original", "output", "sound"]) $(id).disabled = !!call.connecting;
+    for (const id of ["mute", "original", "output"]) $(id).disabled = !!call.connecting;
     text("output-name", current().name);
     $("output-icon").setAttribute("d", current().headset ? HEADSET_ICON : SPEAKER_ICON);
     text("hearing", call.connecting ? "" : call.muted ? "麥克風已關閉" : call.original ? "現在聽到的是原音" : "現在聽到的是 SNAC 傳回的聲音");
@@ -163,8 +149,7 @@ function draw() {
     text("result", call.began ? "通話結束" : "沒有接通");
     text("total", call.began ? clock(call.seconds) : "");
     text("reason", call.reason);
-    const [name, rate] = QUALITIES[quality()];
-    const facts = [["說話到聽到", delayText() || "–"], ["通話音質", `${name}，${rate}`], ["聲音中斷", `${call.before + call.glitches} 次`]];
+    const facts = [["說話到聽到", delayText() || "–"], ["碼率", `${bitrate(LAYERS).toFixed(0)} bps`], ["聲音中斷", `${call.before + call.glitches} 次`]];
     $("facts").replaceChildren(...facts.map(([title, value]) => {
       const row = document.createElement("div");
       row.append(Object.assign(document.createElement("dt"), { textContent: title }), Object.assign(document.createElement("dd"), { textContent: value }));
@@ -244,7 +229,7 @@ export const phone = {
   /** 返回鍵 (Android)；回傳 false 表示離開 APP。通話中要按掛斷才會結束。 */
   back() {
     if (tool) closeTool();
-    else if (sheet) { sheet = ""; draw(); }
+    else if (sheet) { sheet = false; draw(); }
     else if (screen === "ended") { screen = "home"; draw(); }
     else return screen === "call";
     return true;
@@ -252,16 +237,15 @@ export const phone = {
   attach(host) {
     page = host;
     const toggle = (key, act) => () => { call[key] = !call[key]; act(call[key]); draw(); };
-    const show = (name) => () => { sheet = name; draw(); };
+    const show = (on) => () => { sheet = on; draw(); };
     $("dial").onclick = $("again").onclick = dial;
     $("hang").onclick = () => end(call);
     $("done").onclick = () => { screen = "home"; draw(); };
     $("mute").onclick = toggle("muted", (on) => page.mute(call.session, on));
     $("original").onclick = toggle("original", (on) => page.listen(on ? "original" : "decoded"));
-    $("output").onclick = show("output");
-    $("sound").onclick = show("sound");
-    $("shade").onclick = show("");
-    addEventListener("keydown", (event) => { if (event.key === "Escape" && sheet) show("")(); });
+    $("output").onclick = show(true);
+    $("shade").onclick = show(false);
+    addEventListener("keydown", (event) => { if (event.key === "Escape" && sheet) show(false)(); });
     $("settings").onclick = $("details").onclick = openTool;
     document.getElementById("tool-back").onclick = closeTool;
     setTimeout(() => { draw(); setInterval(tick, 100); });

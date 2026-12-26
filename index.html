@@ -19,7 +19,6 @@
     <div class="ph-face"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 21v6M15 13v22M24 6v36M33 15v18M42 21v6"/></svg></div>
     <h2>和自己通話</h2>
     <p class="ph-soft ph-intro">說幾句話，聽聽自己的聲音經過 SNAC 傳回來像不像真的電話。</p>
-    <div class="ph-quality"><span class="ph-soft">通話音質</span><div id="ph-qualities"></div></div>
     <p id="ph-device" role="status"></p>
     <div class="ph-gap"></div>
     <button id="ph-dial" class="ph-round ph-green" aria-label="開始通話" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800a15.1 15.1 0 0 0 6.6 6.600l2.2-2.200a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg></button>
@@ -38,7 +37,6 @@
       <button id="ph-mute" aria-pressed="false"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3M4 4l16 16"/></svg></b>靜音</button>
       <button id="ph-original" aria-pressed="false"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg></b>聽原音</button>
       <button id="ph-output"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ph-output-icon"/></svg></b><span id="ph-output-name"></span></button>
-      <button id="ph-sound"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-4M10 19v-7M15 19V9M20 19V5"/></svg></b>音質</button>
     </div>
     <button id="ph-hang" class="ph-round ph-red" aria-label="掛斷"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800a15.1 15.1 0 0 0 6.6 6.600l2.2-2.200a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg></button>
   </section>
@@ -55,7 +53,7 @@
 
   <div id="ph-sheet" hidden>
     <button id="ph-shade" aria-label="關閉選單"></button>
-    <div class="ph-panel" role="dialog" aria-labelledby="ph-sheet-title"><h3 id="ph-sheet-title"></h3><div id="ph-choices"></div></div>
+    <div class="ph-panel" role="dialog" aria-labelledby="ph-sheet-title"><h3 id="ph-sheet-title">聲音從哪裡出來</h3><div id="ph-choices"></div></div>
   </div>
 </div>
 <aside>
@@ -66,13 +64,6 @@
   </div>
   <label>麥克風<select id="input"><option value="">系統預設</option></select></label>
   <label id="output-row" hidden>喇叭<select id="output"><option value="">系統預設</option></select></label>
-  <label>位元率（使用的碼本層數）
-    <select id="layers">
-      <option value="3">984 bps（3 層）</option>
-      <option value="2">422 bps（2 層）</option>
-      <option value="1">141 bps（1 層）</option>
-    </select>
-  </label>
   <label class="live-only">即時處理方式<select id="preset"></select></label>
   <label class="check live-only"><input type="checkbox" id="echo" checked> 回音消除（用喇叭時開啟）</label>
   <button id="main" class="primary" disabled>載入中…</button>

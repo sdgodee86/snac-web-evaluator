@@ -63,7 +63,7 @@ async function pumpEncoder(session) {
 
 // ---- 即時：解碼端 ----
 function startDecoder({ look, layers, input, output }) {
-  const session = { input, output, layers };
+  const session = { input, output };
   let stream = null, epoch = -1, chain = Promise.resolve();
   live = session;
   input.onmessage = ({ data }) => {
@@ -73,7 +73,6 @@ function startDecoder({ look, layers, input, output }) {
         epoch = data.epoch;
         stream = new StreamDecoder(decoder, look, layers);
       }
-      stream.layers = session.layers;
       const begin = performance.now();
       const result = await stream.push(data.codes);
       if (!result || live !== session) return;
@@ -106,8 +105,6 @@ self.onmessage = async ({ data }) => {
       result = { audio, ms: performance.now() - begin };
     } else if (type === "start") {
       (role === "encoder" ? startEncoder : startDecoder)(data);
-    } else if (type === "layers") {           // 通話中換位元率
-      if (live) live.layers = data.layers;
     } else if (type === "stop") {
       stop();
     }
